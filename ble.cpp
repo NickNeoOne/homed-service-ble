@@ -123,8 +123,8 @@ void BLE::dataReceived(const QString &address, const QString &uuid, const QByteA
 
         switch (list.indexOf(uuid))
         {
-            case 0: device = m_devices->create(DeviceList::DeviceType::bthome, address, QString()); break;
-            case 1: device = m_devices->create(DeviceList::DeviceType::miscale, address, QString()); break;
+            case 0: device = m_devices->create(address, DeviceList::DeviceType::bthome, QString()); break;
+            case 1: device = m_devices->create(address, DeviceList::DeviceType::miscale, QString()); break;
             default: break;
         }
 

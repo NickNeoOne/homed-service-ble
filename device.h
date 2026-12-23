@@ -94,7 +94,7 @@ public:
     void storeDatabase(bool sync = false);
     void storeProperties(void);
 
-    Device create(DeviceType type, const QString &address, const QString &name);
+    Device create(const QString &address, DeviceType type, const QString &name);
     Device byName(const QString &name);
 
     Q_ENUM(DeviceType)
