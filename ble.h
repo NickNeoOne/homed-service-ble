@@ -32,7 +32,8 @@ public:
     void togglePermitJoin(void);
 
     void updateDevice(const QString &deviceName, const QString &name, const QString &note, bool active, bool discovery, bool cloud);
-    void removeDevice(const QString &deviceName);
+    void removeDevice(const QString &deviceName, bool blacklist);
+    void unblockDevice(const QString &address);
 
     void getProperties(const QString &deviceName);
 

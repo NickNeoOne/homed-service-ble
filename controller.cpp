@@ -109,7 +109,11 @@ void Controller::mqttReceived(const QByteArray &message, const QMqttTopicName &t
                 break;
 
             case Command::removeDevice:
-                m_ble->removeDevice(json.value("device").toString());
+                m_ble->removeDevice(json.value("device").toString(), json.value("blacklist").toBool());
+                break;
+
+            case Command::unblockDevice:
+                m_ble->unblockDevice(json.value("device").toString());
                 break;
 
             case Command::getProperties:

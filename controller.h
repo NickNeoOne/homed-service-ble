@@ -22,6 +22,7 @@ public:
         togglePermitJoin,
         updateDevice,
         removeDevice,
+        unblockDevice,
         getProperties
     };
 
