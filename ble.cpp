@@ -134,15 +134,22 @@ void BLE::dataReceived(const QString &address, const QString &uuid, const QByteA
 
     if (it == m_devices->end() && m_devices->permitJoin() && !m_devices->blacklist().contains(address) && (!m_rssi || (rssi && rssi >= m_rssi)))
     {
-        QList <QString> list = {SERVICE_UUID_BTHOME, SERVICE_UUID_MISCALE, SERVICE_UUID_MISCALE2};
+        QList <QString> list = {SERVICE_UUID_BTHOME, SERVICE_UUID_MISCALE_V1, SERVICE_UUID_MISCALE_V2};
         Device device;
 
         switch (list.indexOf(uuid))
         {
-            case 0: device = m_devices->create(address, DeviceList::DeviceType::bthome, QString()); break;
-            case 1: device = m_devices->create(address, DeviceList::DeviceType::miscale, QString()); break;
-            case 2: if (data.length() == 13) device = m_devices->create(address, DeviceList::DeviceType::miscale2, QString()); break;
-            default: break;
+            case 0:
+                device = m_devices->create(address, DeviceList::DeviceType::bthome, QString());
+                break;
+
+            case 1:
+            case 2:
+                device = m_devices->create(address, DeviceList::DeviceType::miscale, QString());
+                break;
+
+            default:
+                break;
         }
 
         if (!device.isNull())

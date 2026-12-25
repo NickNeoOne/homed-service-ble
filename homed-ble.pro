@@ -8,8 +8,7 @@ HEADERS += \
     controller.h \
     device.h \
     devices/bthome.h \
-    devices/miscale.h \
-    devices/miscale2.h
+    devices/miscale.h
 
 SOURCES += \
     adapter.cpp \
@@ -17,7 +16,6 @@ SOURCES += \
     controller.cpp \
     device.cpp \
     devices/bthome.cpp \
-    devices/miscale.cpp \
-    devices/miscale2.cpp
+    devices/miscale.cpp
 
 QT += dbus
