@@ -92,11 +92,13 @@ public:
     inline bool permitJoin(void) { return m_permitJoin; }
     inline void setPermitJoin(bool value) { m_permitJoin = value; }
 
+    inline QJsonObject &blacklist(void) { return m_blacklist; }
+
     void init(void);
     void storeDatabase(bool sync = false);
     void storeProperties(void);
 
-    Device create(DeviceType type, const QString &address, const QString &name);
+    Device create(const QString &address, DeviceType type, const QString &name);
     Device byName(const QString &name);
 
     Q_ENUM(DeviceType)
@@ -110,6 +112,7 @@ private:
     qint64 m_propertiesTime;
     bool m_names, m_sync, m_permitJoin;
 
+    QJsonObject m_blacklist;
     QMap <QString, QVariant> m_exposeOptions;
 
     void unserializeDevices(const QJsonArray &devices);

@@ -80,6 +80,7 @@ void DeviceList::init(void)
 
     json = QJsonDocument::fromJson(m_databaseFile.readAll()).object();
     unserializeDevices(json.value("devices").toArray());
+    m_blacklist = json.value("blacklist").toObject();
     m_databaseFile.close();
 
     if (!m_propertiesFile.open(QFile::ReadOnly))
@@ -103,7 +104,7 @@ void DeviceList::storeProperties(void)
     m_propertiesTimer->start(m_propertiesTime + STORE_PROPERTIES_INTERVAL > now ? m_propertiesTime + STORE_PROPERTIES_INTERVAL - now : STORE_PROPERTIES_DELAY);
 }
 
-Device DeviceList::create(DeviceType type, const QString &address, const QString &name)
+Device DeviceList::create(const QString &address, DeviceType type, const QString &name)
 {
     Device device;
 
@@ -148,20 +149,20 @@ void DeviceList::unserializeDevices(const QJsonArray &devices)
         QString address = json.value("address").toString(), name = mqttSafe(json.value("name").toString());
         Device device;
 
-        if (address.isEmpty() || !byName(address).isNull())
+        if (address.isEmpty() || !byName(address).isNull() || !byName(name).isNull())
             continue;
 
-        device = create(static_cast <DeviceType> (m_deviceTypes.keyToValue(json.value("type").toString().toUtf8().constData())), address, name);
+        device = create(address, static_cast <DeviceType> (m_deviceTypes.keyToValue(json.value("type").toString().toUtf8().constData())), name);
 
         if (!device.isNull())
         {
-            device->setNote(json.value("note").toString());
-            device->setActive(json.value("active").toBool());
+            device->setActive(json.value("active").toBool(true));
             device->setDiscovery(json.value("discovery").toBool());
             device->setCloud(json.value("cloud").toBool());
-            device->setLastSeen(json.value("lastSeen").toInt());
-            device->setRssi(static_cast <qint16> (json.value("rssi").toInt()));
+            device->setNote(json.value("note").toString());
             device->setPassive(json.value("passive").toBool());
+            device->setLastSeen(json.value("lastSeen").toVariant().toLongLong());
+            device->setRssi(static_cast <qint16> (json.value("rssi").toInt()));
 
             for (auto it = exposes.begin(); it != exposes.end(); it++)
                 device->addExpose(it->toString());
@@ -203,7 +204,7 @@ QJsonArray DeviceList::serializeDevices(void)
     {
         const Device &device = it.value();
         const Endpoint &endpoint = device->endpoints().value(DEFAULT_ENDPOINT);
-        QJsonObject json = {{"address", device->address()}, {"type", device->type()}};
+        QJsonObject json = {{"address", device->address()}, {"type", device->type()}, {"name", device->name()}, {"active", device->active()}, {"discovery", device->discovery()}, {"cloud", device->cloud()}};
         QJsonArray exposes;
 
         for (int i = 0; i < endpoint->exposes().count(); i++)
@@ -216,24 +217,17 @@ QJsonArray DeviceList::serializeDevices(void)
             exposes.append(expose->name());
         }
 
-        json.insert("active", device->active());
-        json.insert("discovery", device->discovery());
-        json.insert("cloud", device->cloud());
+        if (!device->note().isEmpty())
+            json.insert("note", device->note());
+
+        if (device->passive())
+            json.insert("passive", true);
 
         if (device->lastSeen())
             json.insert("lastSeen", device->lastSeen());
 
         if (device->rssi())
             json.insert("rssi", device->rssi());
-
-        if (device->passive())
-            json.insert("passive", true);
-
-        if (device->name() != device->address())
-            json.insert("name", device->name());
-
-        if (!device->note().isEmpty())
-            json.insert("note", device->note());
 
         if (!exposes.isEmpty())
             json.insert("exposes", exposes);
@@ -265,6 +259,9 @@ void DeviceList::writeDatabase(void)
 {
     HOMEd *homed = reinterpret_cast <HOMEd*> (parent());
     QJsonObject json = {{"devices", serializeDevices()}, {"names", m_names}, {"permitJoin", m_permitJoin}, {"timestamp", QDateTime::currentSecsSinceEpoch()}, {"version", SERVICE_VERSION}};
+
+    if (!m_blacklist.isEmpty())
+        json.insert("blacklist", m_blacklist);
 
     homed->mqttPublishStatus(json);
 

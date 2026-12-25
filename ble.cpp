@@ -80,17 +80,33 @@ void BLE::updateDevice(const QString &deviceName, const QString &name, const QSt
     m_devices->storeDatabase(true);
 }
 
-void BLE::removeDevice(const QString &deviceName)
+void BLE::removeDevice(const QString &deviceName, bool blacklist)
 {
     const Device &device = m_devices->byName(deviceName);
 
     if (device.isNull())
         return;
 
+    if (blacklist)
+    {
+        logInfo << device << "added to blacklist";
+        m_devices->blacklist().insert(device->address(), QJsonObject {{"name", device->name()}, {"timestamp", QDateTime::currentSecsSinceEpoch()}});
+    }
+
     logInfo << device << "removed";
     emit deviceEvent(device.data(), Event::removed);
 
     m_devices->remove(device->address());
+    m_devices->storeDatabase(true);
+}
+
+void BLE::unblockDevice(const QString &address)
+{
+    if (!m_devices->blacklist().contains(address))
+        return;
+
+    logInfo << "Device" << address << "removed from blacklist";
+    m_devices->blacklist().remove(address);
     m_devices->storeDatabase(true);
 }
 
@@ -116,16 +132,16 @@ void BLE::dataReceived(const QString &address, const QString &uuid, const QByteA
     auto it = m_devices->find(address);
     bool check = false;
 
-    if (it == m_devices->end() && m_devices->permitJoin() && (!m_rssi || (rssi && rssi >= m_rssi)))
+    if (it == m_devices->end() && m_devices->permitJoin() && !m_devices->blacklist().contains(address) && (!m_rssi || (rssi && rssi >= m_rssi)))
     {
         QList <QString> list = {SERVICE_UUID_BTHOME, SERVICE_UUID_MISCALE, SERVICE_UUID_MISCALE2};
         Device device;
 
         switch (list.indexOf(uuid))
         {
-            case 0: device = m_devices->create(DeviceList::DeviceType::bthome, address, QString()); break;
-            case 1: device = m_devices->create(DeviceList::DeviceType::miscale, address, QString()); break;
-            case 2: if (data.length() == 13) device = m_devices->create(DeviceList::DeviceType::miscale2, address, QString()); break;
+            case 0: device = m_devices->create(address, DeviceList::DeviceType::bthome, QString()); break;
+            case 1: device = m_devices->create(address, DeviceList::DeviceType::miscale, QString()); break;
+            case 2: if (data.length() == 13) device = m_devices->create(address, DeviceList::DeviceType::miscale2, QString()); break;
             default: break;
         }
 
